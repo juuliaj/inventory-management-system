@@ -2,21 +2,38 @@ from tkinter import*
 from PIL import Image,ImageTk
 from tkinter import ttk,messagebox
 import sqlite3
+import os
+
+# ------------------ BASE PATH SETUP ------------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+IMAGE_DIR = os.path.join(BASE_DIR, "images")
+DB_PATH = os.path.join(BASE_DIR, "ims.db")
+# ---------------------------------------------------
 
 class categoryClass:
     def __init__(self,root):
         self.root=root
-        self.root.geometry("1100x500+320+220")
+        win_w, win_h = 1100, 500
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        x = (screen_w - win_w) // 2
+        y = (screen_h - win_h) // 2
+        self.root.geometry(f"{win_w}x{win_h}+{x}+{y}")
+        self.root.title("Category Management")
         self.root.config(bg="white")
         self.root.resizable(False,False)
         self.root.focus_force()
+        self.root.protocol("WM_DELETE_WINDOW", self.root.destroy)
 
         #------------ variables -------------
         self.var_cat_id=StringVar()
         self.var_name=StringVar()
         #--------------- title ---------------------
         lbl_title=Label(self.root,text="Manage Product Category",font=("goudy old style",30),bg="#184a45",fg="white",bd=3,relief=RIDGE).pack(side=TOP,fill=X,padx=10,pady=20)
-        
+
+        btn_close=Button(self.root,text="✕",command=self.root.destroy,font=("goudy old style",13,"bold"),bg="#e53935",fg="white",cursor="hand2")
+        btn_close.place(x=960,y=15,width=35,height=35)
+
         lbl_mame=Label(self.root,text="Enter Category Name",font=("goudy old style",30),bg="white").place(x=50,y=100)
         txt_mame=Entry(self.root,textvariable=self.var_name,bg="lightyellow",font=("goudy old style",18)).place(x=50,y=170,width=300)
 
@@ -46,20 +63,20 @@ class categoryClass:
         self.show()
 
         #----------------- images ---------------------
-        self.im1=Image.open("Inventory-Management-System/images/cat.jpg")
+        self.im1=Image.open(os.path.join(IMAGE_DIR, "cat.jpg"))
         self.im1=self.im1.resize((500,250))
         self.im1=ImageTk.PhotoImage(self.im1)
         self.lbl_im1=Label(self.root,image=self.im1,bd=2,relief=RAISED)
         self.lbl_im1.place(x=50,y=220)
 
-        self.im2=Image.open("Inventory-Management-System/images/category.jpg")
+        self.im2=Image.open(os.path.join(IMAGE_DIR, "category.jpg"))
         self.im2=self.im2.resize((500,250))
         self.im2=ImageTk.PhotoImage(self.im2)
         self.lbl_im2=Label(self.root,image=self.im2,bd=2,relief=RAISED)
         self.lbl_im2.place(x=580,y=220)
 #----------------------------------------------------------------------------------
     def add(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_name.get()=="":
@@ -81,7 +98,7 @@ class categoryClass:
             messagebox.showerror("Error",f"Error due to : {str(ex)}")
 
     def show(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             cur.execute("select * from category")
@@ -105,7 +122,7 @@ class categoryClass:
         self.var_name.set(row[1])
     
     def delete(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_cat_id.get()=="":

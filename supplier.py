@@ -1,15 +1,28 @@
-from tkinter import*
-from PIL import Image,ImageTk
-from tkinter import ttk,messagebox
+from tkinter import *
+from PIL import Image, ImageTk
+from tkinter import ttk, messagebox
 import sqlite3
+import os
+
+# ------------------ BASE PATH SETUP ------------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "ims.db")
+# ---------------------------------------------------
 
 class supplierClass:
     def __init__(self,root):
         self.root=root
-        self.root.geometry("1100x500+320+220")
+        win_w, win_h = 1100, 500
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        x = (screen_w - win_w) // 2
+        y = (screen_h - win_h) // 2
+        self.root.geometry(f"{win_w}x{win_h}+{x}+{y}")
+        self.root.title("Supplier Management")
         self.root.config(bg="white")
         self.root.resizable(False,False)
         self.root.focus_force()
+        self.root.protocol("WM_DELETE_WINDOW", self.root.destroy)
 
         #------------ all variables --------------
         self.var_searchby=StringVar()
@@ -28,6 +41,9 @@ class supplierClass:
 
         #-------------- title ---------------
         title=Label(self.root,text="Supplier Details",font=("goudy old style",20,"bold"),bg="#0f4d7d",fg="white").place(x=50,y=10,width=1000,height=40)
+
+        btn_close=Button(self.root,text="✕",command=self.root.destroy,font=("goudy old style",13,"bold"),bg="#e53935",fg="white",cursor="hand2")
+        btn_close.place(x=960,y=13,width=35,height=35)
 
         #-------------- content ---------------
         #---------- row 1 ----------------
@@ -80,7 +96,7 @@ class supplierClass:
         self.show()
 #-----------------------------------------------------------------------------------------------------
     def add(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_sup_invoice.get()=="":
@@ -105,7 +121,7 @@ class supplierClass:
             messagebox.showerror("Error",f"Error due to : {str(ex)}")
 
     def show(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             cur.execute("select * from supplier")
@@ -127,7 +143,7 @@ class supplierClass:
         self.txt_desc.insert(END,row[3])
 
     def update(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_sup_invoice.get()=="":
@@ -151,7 +167,7 @@ class supplierClass:
             messagebox.showerror("Error",f"Error due to : {str(ex)}")
 
     def delete(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con = sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_sup_invoice.get()=="":
@@ -180,7 +196,7 @@ class supplierClass:
         self.show()
 
     def search(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_searchtxt.get()=="":

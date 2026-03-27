@@ -8,6 +8,7 @@ import os
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IMAGE_DIR = os.path.join(BASE_DIR, "images")
 BILL_DIR = os.path.join(BASE_DIR, "bill")
+DB_PATH = os.path.join(BASE_DIR, "ims.db")
 
 os.makedirs(BILL_DIR, exist_ok=True)
 # ---------------------------------------------------
@@ -15,12 +16,19 @@ os.makedirs(BILL_DIR, exist_ok=True)
 class salesClass:
     def __init__(self, root):
         self.root = root
-        self.root.geometry("1100x500+320+220")
+        win_w, win_h = 1100, 500
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        x = (screen_w - win_w) // 2
+        y = (screen_h - win_h) // 2
+        self.root.geometry(f"{win_w}x{win_h}+{x}+{y}")
+        self.root.title("Sales Viewer")
         self.root.config(bg="white")
         self.root.resizable(False, False)
         self.root.focus_force()
+        self.root.protocol("WM_DELETE_WINDOW", self.root.destroy)
 
-        self.blll_list = []
+        self.bill_list = []
         self.var_invoice = StringVar()
 
         # --------------- title ---------------------
@@ -33,6 +41,10 @@ class salesClass:
             bd=3,
             relief=RIDGE
         ).pack(side=TOP, fill=X, padx=10, pady=20)
+
+        btn_close = Button(self.root, text="✕", command=self.root.destroy,
+                           font=("goudy old style", 13, "bold"), bg="#e53935", fg="white", cursor="hand2")
+        btn_close.place(x=960, y=15,width=35,height=35)
 
         lbl_invoice = Label(self.root, text="Invoice No.", font=("times new roman", 15), bg="white")
         lbl_invoice.place(x=50, y=100)
@@ -94,13 +106,13 @@ class salesClass:
 
     # -------------------------------------------------------
     def show(self):
-        del self.blll_list[:]
+        del self.bill_list[:]
         self.Sales_List.delete(0, END)
 
         for i in os.listdir(BILL_DIR):
             if i.split('.')[-1] == 'txt':
                 self.Sales_List.insert(END, i)
-                self.blll_list.append(i.split('.')[0])
+                self.bill_list.append(i.split('.')[0])
 
     def get_data(self, ev):
         index_ = self.Sales_List.curselection()
@@ -119,7 +131,7 @@ class salesClass:
         if self.var_invoice.get() == "":
             messagebox.showerror("Error", "Invoice no. should be required", parent=self.root)
         else:
-            if self.var_invoice.get() in self.blll_list:
+            if self.var_invoice.get() in self.bill_list:
                 file_path = os.path.join(BILL_DIR, f"{self.var_invoice.get()}.txt")
                 self.bill_area.delete('1.0', END)
 

@@ -1,15 +1,28 @@
-from tkinter import*
-from PIL import Image,ImageTk
-from tkinter import ttk,messagebox
+from tkinter import *
+from PIL import Image, ImageTk
+from tkinter import ttk, messagebox
 import sqlite3
+import os
+
+# ------------------ BASE PATH SETUP ------------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "ims.db")
+# ---------------------------------------------------
 
 class productClass:
     def __init__(self,root):
         self.root=root
-        self.root.geometry("1100x500+320+220")
+        win_w, win_h = 1100, 500
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        x = (screen_w - win_w) // 2
+        y = (screen_h - win_h) // 2
+        self.root.geometry(f"{win_w}x{win_h}+{x}+{y}")
+        self.root.title("Product Management")
         self.root.config(bg="white")
         self.root.resizable(False,False)
         self.root.focus_force()
+        self.root.protocol("WM_DELETE_WINDOW", self.root.destroy)
         #---------------------------------------
         #----------- variables -------------
         self.var_cat=StringVar()
@@ -24,6 +37,7 @@ class productClass:
         self.var_status=StringVar()
         self.var_searchby=StringVar()
         self.var_searchtxt=StringVar()
+        self.fetch_cat_sup()
 
         product_Frame=Frame(self.root,bd=2,relief=RIDGE,bg="white")
         product_Frame.place(x=10,y=10,width=450,height=480)
@@ -62,7 +76,10 @@ class productClass:
 
         #---------- Search Frame -------------
         SearchFrame=LabelFrame(self.root,text="Search Product",font=("goudy old style",12,"bold"),bd=2,relief=RIDGE,bg="white")
-        SearchFrame.place(x=480,y=10,width=600,height=80)
+        SearchFrame.place(x=480,y=10,width=520,height=80)
+
+        btn_close=Button(self.root,text="✕",command=self.root.destroy,font=("goudy old style",13,"bold"),bg="#e53935",fg="white",cursor="hand2")
+        btn_close.place(x=1010,y=15,width=35,height=35)
 
         #------------ options ----------------
         cmb_search=ttk.Combobox(SearchFrame,textvariable=self.var_searchby,values=("Select","Category","Supplier","Name"),state='readonly',justify=CENTER,font=("goudy old style",15))
@@ -103,13 +120,13 @@ class productClass:
         self.ProductTable.pack(fill=BOTH,expand=1)
         self.ProductTable.bind("<ButtonRelease-1>",self.get_data)
         self.show()
-        self.fetch_cat_sup()
-#-----------------------------------------------------------------------------------------------------
+
+    # --------- Methods ---------
     def fetch_cat_sup(self):
         self.cat_list.append("Empty")
         self.sup_list.append("Empty")
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
+        con = sqlite3.connect(database=DB_PATH)
+        cur = con.cursor()
         try:
             cur.execute("select name from category")
             cat=cur.fetchall()
@@ -131,8 +148,8 @@ class productClass:
     
     
     def add(self):
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
+        con = sqlite3.connect(database=DB_PATH)
+        cur = con.cursor()
         try:
             if self.var_cat.get()=="Select" or self.var_cat.get()=="Empty" or self.var_sup=="Select" or self.var_sup=="Empty":
                 messagebox.showerror("Error","All fields are required",parent=self.root)
@@ -158,8 +175,8 @@ class productClass:
             messagebox.showerror("Error",f"Error due to : {str(ex)}")
 
     def show(self):
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
+        con = sqlite3.connect(database=DB_PATH)
+        cur = con.cursor()
         try:
             cur.execute("select * from product")
             rows=cur.fetchall()
@@ -182,7 +199,7 @@ class productClass:
         self.var_status.set(row[6])
 
     def update(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con = sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_pid.get()=="":
@@ -209,7 +226,7 @@ class productClass:
             messagebox.showerror("Error",f"Error due to : {str(ex)}")
 
     def delete(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con = sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_pid.get()=="":
@@ -243,7 +260,7 @@ class productClass:
 
     
     def search(self):
-        con=sqlite3.connect(database=r'ims.db')
+        con=sqlite3.connect(database=DB_PATH)
         cur=con.cursor()
         try:
             if self.var_searchby.get()=="Select":

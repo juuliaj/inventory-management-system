@@ -10,11 +10,14 @@ from supplier import supplierClass
 from category import categoryClass
 from product import productClass
 from sales import salesClass
+from billing import billClass
+from low_stock import LowStockClass
 
 # ------------------ BASE PATH SETUP ------------------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IMAGE_DIR = os.path.join(BASE_DIR, "images")
 BILL_DIR = os.path.join(BASE_DIR, "bill")
+DB_PATH = os.path.join(BASE_DIR, "ims.db")
 
 os.makedirs(BILL_DIR, exist_ok=True)
 # ---------------------------------------------------
@@ -75,90 +78,50 @@ class IMS:
 
         self.icon_side = PhotoImage(file=os.path.join(IMAGE_DIR, "side.png"))
 
-        btn_employee = Button(
-            LeftMenu, text="Employee", command=self.employee,
-            image=self.icon_side, compound=LEFT,
-            padx=5, anchor="w",
-            font=("times new roman", 20, "bold"),
-            bg="white", bd=3, cursor="hand2"
-        ).pack(side=TOP, fill=X)
+        menu_buttons = [
+            ("Employee", self.employee),
+            ("Supplier", self.supplier),
+            ("Category", self.category),
+            ("Products", self.product),
+            ("Sales", self.sales),
+            ("Billing", self.billing),
+            ("Exit", self.root.destroy)
+        ]
 
-        btn_supplier = Button(
-            LeftMenu, text="Supplier", command=self.supplier,
-            image=self.icon_side, compound=LEFT,
-            padx=5, anchor="w",
-            font=("times new roman", 20, "bold"),
-            bg="white", bd=3, cursor="hand2"
-        ).pack(side=TOP, fill=X)
-
-        btn_category = Button(
-            LeftMenu, text="Category", command=self.category,
-            image=self.icon_side, compound=LEFT,
-            padx=5, anchor="w",
-            font=("times new roman", 20, "bold"),
-            bg="white", bd=3, cursor="hand2"
-        ).pack(side=TOP, fill=X)
-
-        btn_product = Button(
-            LeftMenu, text="Products", command=self.product,
-            image=self.icon_side, compound=LEFT,
-            padx=5, anchor="w",
-            font=("times new roman", 20, "bold"),
-            bg="white", bd=3, cursor="hand2"
-        ).pack(side=TOP, fill=X)
-
-        btn_sales = Button(
-            LeftMenu, text="Sales", command=self.sales,
-            image=self.icon_side, compound=LEFT,
-            padx=5, anchor="w",
-            font=("times new roman", 20, "bold"),
-            bg="white", bd=3, cursor="hand2"
-        ).pack(side=TOP, fill=X)
-
-        btn_exit = Button(
-            LeftMenu, text="Exit",
-            image=self.icon_side, compound=LEFT,
-            padx=5, anchor="w",
-            font=("times new roman", 20, "bold"),
-            bg="white", bd=3, cursor="hand2",
-            command=self.root.destroy
-        ).pack(side=TOP, fill=X)
+        for text, command in menu_buttons:
+            Button(
+                LeftMenu, text=text, command=command,
+                image=self.icon_side, compound=LEFT,
+                padx=5, anchor="w",
+                font=("times new roman", 20, "bold"),
+                bg="white", bd=3, cursor="hand2"
+            ).pack(side=TOP, fill=X)
 
         # ----------- content ----------------
-        self.lbl_employee = Label(
-            self.root, text="Total Employee\n{ 0 }",
-            bd=5, relief=RIDGE, bg="#33bbf9",
-            fg="white", font=("goudy old style", 20, "bold")
-        )
-        self.lbl_employee.place(x=300, y=120, height=150, width=300)
+        dashboard_cards = [
+            ("lbl_employee", "Total Employee\n{ 0 }", 300, 120, "#33bbf9"),
+            ("lbl_supplier", "Total Supplier\n{ 0 }", 650, 120, "#ff5722"),
+            ("lbl_category", "Total Category\n{ 0 }", 1000, 120, "#009688"),
+            ("lbl_product", "Total Product\n{ 0 }", 300, 300, "#607d8b"),
+            ("lbl_sales", "Total Sales\n{ 0 }", 650, 300, "#ffc107"),
+            ("lbl_low_stock", "Low in Stock\n{ 0 }", 1000, 300, "#e53935", True)  # True = clickable
+        ]
 
-        self.lbl_supplier = Label(
-            self.root, text="Total Supplier\n{ 0 }",
-            bd=5, relief=RIDGE, bg="#ff5722",
-            fg="white", font=("goudy old style", 20, "bold")
-        )
-        self.lbl_supplier.place(x=650, y=120, height=150, width=300)
+        for card_data in dashboard_cards:
+            attr_name, text, x, y, bg_color = card_data[:5]
+            is_clickable = card_data[5] if len(card_data) > 5 else False
 
-        self.lbl_category = Label(
-            self.root, text="Total Category\n{ 0 }",
-            bd=5, relief=RIDGE, bg="#009688",
-            fg="white", font=("goudy old style", 20, "bold")
-        )
-        self.lbl_category.place(x=1000, y=120, height=150, width=300)
+            label = Label(
+                self.root, text=text,
+                bd=5, relief=RIDGE, bg=bg_color,
+                fg="white", font=("goudy old style", 20, "bold"),
+                cursor="hand2" if is_clickable else ""
+            )
+            label.place(x=x, y=y, height=150, width=300)
+            setattr(self, attr_name, label)
 
-        self.lbl_product = Label(
-            self.root, text="Total Product\n{ 0 }",
-            bd=5, relief=RIDGE, bg="#607d8b",
-            fg="white", font=("goudy old style", 20, "bold")
-        )
-        self.lbl_product.place(x=300, y=300, height=150, width=300)
-
-        self.lbl_sales = Label(
-            self.root, text="Total Sales\n{ 0 }",
-            bd=5, relief=RIDGE, bg="#ffc107",
-            fg="white", font=("goudy old style", 20, "bold")
-        )
-        self.lbl_sales.place(x=650, y=300, height=150, width=300)
+            if is_clickable:
+                label.bind("<Button-1>", lambda e: self.low_stock())
 
         # ------------ footer -----------------
         lbl_footer = Label(
@@ -171,54 +134,62 @@ class IMS:
         self.update_content()
 
     # -------------- functions ----------------
-    def employee(self):
+    def _open_window(self, window_class):
+        """Helper method to open module windows - eliminates code duplication"""
         self.new_win = Toplevel(self.root)
-        self.new_obj = employeeClass(self.new_win)
+        self.new_obj = window_class(self.new_win)
+
+    def employee(self):
+        self._open_window(employeeClass)
 
     def supplier(self):
-        self.new_win = Toplevel(self.root)
-        self.new_obj = supplierClass(self.new_win)
+        self._open_window(supplierClass)
 
     def category(self):
-        self.new_win = Toplevel(self.root)
-        self.new_obj = categoryClass(self.new_win)
+        self._open_window(categoryClass)
 
     def product(self):
-        self.new_win = Toplevel(self.root)
-        self.new_obj = productClass(self.new_win)
+        self._open_window(productClass)
 
     def sales(self):
-        self.new_win = Toplevel(self.root)
-        self.new_obj = salesClass(self.new_win)
+        self._open_window(salesClass)
+
+    def billing(self):
+        self._open_window(billClass)
+
+    def low_stock(self):
+        self._open_window(LowStockClass)
+
 
     def update_content(self):
-        con = sqlite3.connect(database=os.path.join(BASE_DIR, 'ims.db'))
+        con = sqlite3.connect(database=DB_PATH)
         cur = con.cursor()
 
         try:
-            cur.execute("select * from product")
-            product = cur.fetchall()
-            self.lbl_product.config(text=f"Total Product\n[ {len(product)} ]")
+            cur.execute("SELECT COUNT(*) FROM product")
+            self.lbl_product.config(text=f"Total Product\n[ {cur.fetchone()[0]} ]")
 
-            cur.execute("select * from category")
-            category = cur.fetchall()
-            self.lbl_category.config(text=f"Total Category\n[ {len(category)} ]")
+            cur.execute("SELECT COUNT(*) FROM category")
+            self.lbl_category.config(text=f"Total Category\n[ {cur.fetchone()[0]} ]")
 
-            cur.execute("select * from employee")
-            employee = cur.fetchall()
-            self.lbl_employee.config(text=f"Total Employee\n[ {len(employee)} ]")
+            cur.execute("SELECT COUNT(*) FROM employee")
+            self.lbl_employee.config(text=f"Total Employee\n[ {cur.fetchone()[0]} ]")
 
-            cur.execute("select * from supplier")
-            supplier = cur.fetchall()
-            self.lbl_supplier.config(text=f"Total Supplier\n[ {len(supplier)} ]")
+            cur.execute("SELECT COUNT(*) FROM supplier")
+            self.lbl_supplier.config(text=f"Total Supplier\n[ {cur.fetchone()[0]} ]")
 
-            bill = len(os.listdir(BILL_DIR))
-            self.lbl_sales.config(text=f"Total Sales\n[ {bill} ]")
+            bill_count = len(os.listdir(BILL_DIR))
+            self.lbl_sales.config(text=f"Total Sales\n[ {bill_count} ]")
 
-            time_ = time.strftime("%I:%M:%S")
-            date_ = time.strftime("%d-%m-%Y")
+            cur.execute("SELECT COUNT(*) FROM product WHERE CAST(qty AS INTEGER) < 10 OR status='Inactive'")
+            self.lbl_low_stock.config(text=f"Low in Stock\n[ {cur.fetchone()[0]} ]")
+
+            con.close()
+
+            current_time = time.strftime("%H:%M:%S")
+            current_date = time.strftime("%d-%m-%Y")
             self.lbl_clock.config(
-                text=f"Welcome to Inventory Management System\t\t Date: {date_}\t\t Time: {time_}"
+                text=f"Welcome to Inventory Management System\t\t Date: {current_date}\t\t Time: {current_time}"
             )
 
             self.lbl_clock.after(200, self.update_content)

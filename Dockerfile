@@ -31,5 +31,5 @@ RUN chmod +x /start.sh
 
 EXPOSE 6080
 
-# Default command
-CMD ["/start.sh"]
+# Keep container running so you can access it
+CMD ["tail", "-f", "/dev/null"]

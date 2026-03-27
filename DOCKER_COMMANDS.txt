@@ -1,0 +1,41 @@
+# Docker Quick Commands
+
+## Stop Container
+```bash
+docker stop ims-container
+docker rm ims-container
+```
+
+## Start with Live Code Updates (RECOMMENDED)
+```bash
+# Your changes will be reflected immediately without rebuild!
+docker run -d --name ims-container -p 6081:6080 -v "$(pwd):/app" ims-app
+```
+
+## Access Container
+```bash
+docker exec -it ims-container bash
+```
+
+## Rebuild (if needed)
+```bash
+# Stop old container
+docker stop ims-container
+docker rm ims-container
+
+# Rebuild image
+docker build -t ims-app .
+
+# Start new container
+docker run -d --name ims-container -p 6081:6080 ims-app
+```
+
+## Quick Restart with Changes
+```bash
+docker stop ims-container && docker rm ims-container
+docker run -d --name ims-container -p 6081:6080 -v "$(pwd):/app" ims-app
+docker exec -it ims-container bash
+```
+
+That's it!
+
